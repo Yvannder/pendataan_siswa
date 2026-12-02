@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= typeof title !== "undefined" ? title : "Dashboard Petugas - SMK RPL" %></title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eff5ff;
+}
+
+.sidebar {
+  background: #172957;
+}
+
+.menu.active {
+  background: #2858df;
+  color: white;
+}
+
+.page {
+  display: none;
+}
+
+.page.active-page {
+  display: block;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e1eafa;
+  border-radius: 18px;
+}
+
+@media(max-width: 768px) {
+  .sidebar {
+    width: 75px;
+  }
+
+  .sidebar .menu-text,
+  .sidebar .brand-text {
+    display: none;
+  }
+
+  .sidebar .menu {
+    justify-content: center;
+    padding: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<%
+  const listPengajuan = (typeof pengajuanList !== "undefined" && Array.isArray(pengajuanList))
+    ? pengajuanList
+    : [];
+  const logs = (typeof auditLogs !== "undefined" && Array.isArray(auditLogs))
+    ? auditLogs
+    : [];
+  const listStatus = (typeof statusOptions !== "undefined" && Array.isArray(statusOptions))
+    ? statusOptions
+    : ["Menunggu", "Diproses", "Disetujui", "Ditolak"];
+  const currentUserObj = (typeof user !== "undefined" && user) ? user : null;
+  const namaPetugas = (currentUserObj && currentUserObj.nama) ? currentUserObj.nama : "Petugas";
+  const flashMessages = (typeof messages !== "undefined" && messages) ? messages : {};
+
+  const uniquePesertaMap = new Map();
+  listPengajuan.forEach((p) => {
+    if (!uniquePesertaMap.has(p.user_id)) {
+      uniquePesertaMap.set(p.user_id, {
+        user_id: p.user_id,
+        nama: p.nama_siswa || ("User #" + p.user_id),
+        email: p.email_siswa || "-",
+        status: p.status,
+      });
+    }
+  });
+  const daftarPeserta = Array.from(uniquePesertaMap.values());
+
+  const totalPeserta = daftarPeserta.length;
+  const totalPengajuan = listPengajuan.length;
+  const totalDisetujui = listPengajuan.filter((p) => p.status === "Disetujui").length;
+  const totalDitolak = listPengajuan.filter((p) => p.status === "Ditolak").length;
+
+  function formatTanggal(val) {
+    if (!val) return "-";
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val);
+    return d.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  }
+
+  function badgeClass(status) {
+    if (status === "Disetujui") return "text-green-600 font-semibold";
+    if (status === "Ditolak") return "text-red-500 font-semibold";
+    if (status === "Diproses") return "text-blue-600 font-semibold";
+    return "text-yellow-600 font-semibold";
+  }
+%>
+
+<div class="flex min-h-screen">
+
+<!-- SIDEBAR -->
+<aside class="sidebar w-64 text-white flex flex-col shrink-0">
+
+  <div class="p-6 flex items-center gap-3">
+    
+
+    <div class="brand-text">
+      <h1 class="font-bold text-lg">Pendataan</h1>
+      <p class="text-blue-200 text-sm">Kondisi Siswa</p>
+    </div>
+  </div>
+
+  <nav class="px-3 space-y-2 flex-1">
+
+    <a href="#dashboard" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="house"></i>
+      <span class="menu-text">Dashboard</span>
+    </a>
+
+    <a href="#pengajuan" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="clipboard-list"></i>
+      <span class="menu-text">Data Pengajuan</span>
+    </a>
+
+    <a href="#peserta" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="users"></i>
+      <span class="menu-text">Data Peserta</span>
+    </a>
+
+    <a href="#laporan" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="chart-column"></i>
+      <span class="menu-text">Laporan</span>
+    </a>
+
+    <a href="#pengaturan" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="settings"></i>
+      <span class="menu-text">Audit Log</span>
+    </a>
+
+  </nav>
+
+  <div class="p-3 border-t border-blue-400/30">
+    <a href="#keluar" class="menu flex items-center gap-4 p-4 rounded-xl">
+      <i data-lucide="log-out"></i>
+      <span class="menu-text">Keluar</span>
+    </a>
+  </div>
+
+</aside>
+
+
+<!-- MAIN -->
+<main class="flex-1 min-w-0 p-5 md:p-8">
+
+<!-- HEADER -->
+<header class="flex justify-between items-center mb-8">
+  <div>
+    <p class="text-blue-600 text-sm font-semibold">
+      SISTEM PENDATAAN SISWA
+    </p>
+    <h1 class="text-2xl md:text-3xl font-bold text-blue-950">
+      SMK RPL
+    </h1>
+  </div>
+
+  <div class="bg-white p-3 rounded-full flex items-center gap-3 shadow-sm">
+    <i data-lucide="user-round" class="text-blue-600"></i>
+    <span class="font-semibold text-sm"><%= namaPetugas %></span>
+  </div>
+</header>
+
+<!-- FLASH MESSAGE -->
+<% if (flashMessages.error && flashMessages.error.length > 0) { %>
+  <div class="mb-6 rounded-xl bg-red-100 border border-red-300 text-red-700 px-4 py-3 text-sm font-medium">
+    <%= flashMessages.error[0] %>
+  </div>
+<% } %>
+
+<% if (flashMessages.success && flashMessages.success.length > 0) { %>
+  <div class="mb-6 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 px-4 py-3 text-sm font-medium">
+    <%= flashMessages.success[0] %>
+  </div>
+<% } %>
+
+
+<!-- 1. DASHBOARD -->
+<section id="dashboard" class="page">
+
+  <div class="rounded-3xl p-8 md:p-10 text-white mb-8"
+       style="background:linear-gradient(110deg,#203fae,#3678f5)">
+
+    <h2 class="text-3xl font-bold mb-3">Halo, <%= namaPetugas %>!</h2>
+    <p class="text-blue-100">
+      Selamat datang di sistem pendataan kondisi siswa.
+      Kelola dan pantau seluruh pengajuan siswa dengan mudah.
+    </p>
+  </div>
+
+  <!-- STATISTIK -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+
+    <div class="card p-6">
+      <div class="bg-blue-100 text-blue-600 w-fit p-4 rounded-xl">
+        <i data-lucide="users" class="w-8 h-8"></i>
+      </div>
+      <p class="text-gray-500 mt-4">Total Peserta</p>
+      <h2 class="text-3xl font-bold text-blue-950"><%= totalPeserta %></h2>
+    </div>
+
+    <div class="card p-6">
+      <div class="bg-indigo-100 text-indigo-600 w-fit p-4 rounded-xl">
+        <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+      </div>
+      <p class="text-gray-500 mt-4">Total Pengajuan</p>
+      <h2 class="text-3xl font-bold text-blue-950"><%= totalPengajuan %></h2>
+    </div>
+
+    <div class="card p-6">
+      <div class="bg-green-100 text-green-600 w-fit p-4 rounded-xl">
+        <i data-lucide="circle-check" class="w-8 h-8"></i>
+      </div>
+      <p class="text-gray-500 mt-4">Pengajuan Disetujui</p>
+      <h2 class="text-3xl font-bold text-blue-950"><%= totalDisetujui %></h2>
+    </div>
+
+    <div class="card p-6">
+      <div class="bg-red-100 text-red-500 w-fit p-4 rounded-xl">
+        <i data-lucide="circle-x" class="w-8 h-8"></i>
+      </div>
+      <p class="text-gray-500 mt-4">Pengajuan Ditolak</p>
+      <h2 class="text-3xl font-bold text-blue-950"><%= totalDitolak %></h2>
+    </div>
+
+  </div>
+
+  <!-- PENGAJUAN TERBARU -->
+  <div class="card p-6">
+    <div class="flex justify-between mb-5">
+      <h2 class="text-xl font-bold text-blue-950">
+        Pengajuan Terbaru
+      </h2>
+      <a href="#pengajuan" class="text-blue-600 font-semibold">
+        Lihat Semua 
+      </a>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left min-w-[500px]">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="p-4">Nama</th>
+            <th class="p-4">Tanggal</th>
+            <th class="p-4">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (listPengajuan.length > 0) { %>
+            <% listPengajuan.slice(0, 5).forEach((item) => { %>
+              <tr class="border-b">
+                <td class="p-4"><%= item.nama_siswa || ("User #" + item.user_id) %></td>
+                <td class="p-4"><%= formatTanggal(item.created_at) %></td>
+                <td class="p-4 <%= badgeClass(item.status) %>"><%= item.status %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="3" class="p-4 text-center text-gray-500">Belum ada pengajuan.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- 2. DATA PENGAJUAN -->
+<section id="pengajuan" class="page">
+
+  <h1 class="text-3xl font-bold text-blue-950 mb-6">
+    Data Pengajuan
+  </h1>
+
+  <div class="card p-6">
+
+    <div class="flex flex-wrap justify-between gap-3 mb-6">
+      <h2 class="text-xl font-bold">Daftar Pengajuan Siswa</h2>
+
+      <input id="search-pengajuan" type="text" placeholder="Cari nama siswa atau alamat..."
+        class="border rounded-xl px-4 py-2">
+    </div>
+
+    <div class="overflow-x-auto">
+      <table id="tabel-pengajuan" class="w-full text-left min-w-[700px]">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="p-4">No</th>
+            <th class="p-4">Nama Siswa</th>
+            <th class="p-4">Tanggal</th>
+            <th class="p-4">Status</th>
+            <th class="p-4">Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% if (listPengajuan.length > 0) { %>
+            <% listPengajuan.forEach((item, idx) => { %>
+              <tr class="border-b row-pengajuan">
+                <td class="p-4"><%= idx + 1 %></td>
+                <td class="p-4">
+                  <div class="font-semibold"><%= item.nama_siswa || ("User #" + item.user_id) %></div>
+                  <div class="text-xs text-gray-500"><%= item.alamat_tempat_tinggal %></div>
+                </td>
+                <td class="p-4"><%= formatTanggal(item.created_at) %></td>
+                <td class="p-4 <%= badgeClass(item.status) %>"><%= item.status %></td>
+                <td class="p-4">
+                  <button
+                    type="button"
+                    data-id="<%= item.id %>"
+                    class="btn-detail bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+                    Detail
+                  </button>
+                </td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="5" class="p-4 text-center text-gray-500">Belum ada data pengajuan.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- 3. DETAIL PENGAJUAN -->
+<section id="detail" class="page">
+
+  <div class="flex items-center gap-4 mb-6">
+    <a href="#pengajuan" class="bg-white p-3 rounded-xl text-blue-600">
+      <i data-lucide="arrow-left"></i>
+    </a>
+    <h1 class="text-3xl font-bold text-blue-950">Detail Pengajuan</h1>
+  </div>
+
+  <div class="card p-7">
+
+    <h2 class="text-xl font-bold mb-6">Informasi Peserta</h2>
+
+    <div class="grid md:grid-cols-2 gap-6">
+
+      <div>
+        <p class="text-gray-500 text-sm">Nama Siswa</p>
+        <p id="detail-nama" class="font-semibold">-</p>
+      </div>
+
+      <div>
+        <p class="text-gray-500 text-sm">Email</p>
+        <p id="detail-email" class="font-semibold">-</p>
+      </div>
+
+      <div>
+        <p class="text-gray-500 text-sm">Alamat Tempat Tinggal</p>
+        <p id="detail-alamat" class="font-semibold">-</p>
+      </div>
+
+      <div>
+        <p class="text-gray-500 text-sm">Status Tinggal</p>
+        <p id="detail-status-tinggal" class="font-semibold">-</p>
+      </div>
+
+      <div>
+        <p class="text-gray-500 text-sm">Kondisi Keluarga</p>
+        <p id="detail-kondisi-keluarga" class="font-semibold">-</p>
+      </div>
+
+      <div>
+        <p class="text-gray-500 text-sm">Kondisi Hunian</p>
+        <p id="detail-kondisi-hunian" class="font-semibold">-</p>
+      </div>
+
+      <div class="md:col-span-2">
+        <p class="text-gray-500 text-sm">Kendala</p>
+        <p id="detail-kendala" class="font-semibold">-</p>
+      </div>
+
+      <!-- FOTO PENDUKUNG -->
+        <div class="md:col-span-2">
+          <p class="text-gray-500 text-sm mb-3">Foto Pendukung</p>
+
+         <div id="detail-foto-container" class="hidden">
+           <img
+              id="detail-foto"
+              src=""
+              alt="Foto Pendukung"
+              class="max-h-96 w-auto max-w-full rounded-xl border object-contain"
+            >
+
+            <a
+              id="detail-foto-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-block mt-3 text-blue-600 underline"
+            >
+              Lihat Foto Ukuran Penuh
+            </a>
+         </div>
+
+          <div id="detail-foto-kosong" class="hidden">
+            <p class="text-gray-500">Siswa tidak mengunggah foto pendukung.</p>
+          </div>
+        </div>
+    </div>
+
+    <hr class="my-7">
+
+    <form id="form-update-status" action="" method="POST" class="space-y-5">
+      <div class="grid md:grid-cols-2 gap-5">
+
+        <div>
+          <label for="detail-status-select" class="block text-sm font-semibold text-gray-700 mb-2">
+            Status Pengajuan
+          </label>
+          <select id="detail-status-select" name="status" class="w-full border rounded-xl px-4 py-3 bg-white">
+            <% listStatus.forEach((st) => { %>
+              <option value="<%= st %>"><%= st %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div>
+          <label for="detail-catatan" class="block text-sm font-semibold text-gray-700 mb-2">
+            Catatan Petugas
+          </label>
+          <input id="detail-catatan" name="catatan_petugas" type="text"
+            placeholder="Tambahkan catatan verifikasi..."
+            class="w-full border rounded-xl px-4 py-3">
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold">
+          Simpan Perubahan
+        </button>
+
+        <a href="#pengajuan" class="bg-gray-200 px-6 py-3 rounded-xl font-semibold">
+          Kembali
+        </a>
+      </div>
+    </form>
+
+  </div>
+</section>
+
+
+<!-- 4. DATA PESERTA -->
+<section id="peserta" class="page">
+
+  <h1 class="text-3xl font-bold text-blue-950 mb-6">Data Peserta</h1>
+
+  <div class="card p-6">
+    <h2 class="text-xl font-bold mb-5">Daftar Peserta Siswa</h2>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left min-w-[500px]">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="p-4">No</th>
+            <th class="p-4">Nama Siswa</th>
+            <th class="p-4">Email</th>
+            <th class="p-4">Status Pengajuan Terakhir</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% if (daftarPeserta.length > 0) { %>
+            <% daftarPeserta.forEach((p, i) => { %>
+              <tr class="border-b">
+                <td class="p-4"><%= i + 1 %></td>
+                <td class="p-4"><%= p.nama %></td>
+                <td class="p-4"><%= p.email %></td>
+                <td class="p-4 <%= badgeClass(p.status) %>"><%= p.status %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="4" class="p-4 text-center text-gray-500">Belum ada data peserta.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<!-- 5. LAPORAN -->
+<section id="laporan" class="page">
+
+  <h1 class="text-3xl font-bold text-blue-950 mb-6">Laporan</h1>
+
+  <div class="card p-6">
+    <h2 class="text-xl font-bold mb-6">Rekapitulasi Pendataan</h2>
+
+    <div class="grid sm:grid-cols-3 gap-5">
+
+      <div class="bg-blue-50 p-6 rounded-xl">
+        <p>Total Peserta</p>
+        <h2 class="text-3xl font-bold text-blue-700"><%= totalPeserta %></h2>
+      </div>
+
+      <div class="bg-green-50 p-6 rounded-xl">
+        <p>Disetujui</p>
+        <h2 class="text-3xl font-bold text-green-700"><%= totalDisetujui %></h2>
+      </div>
+
+      <div class="bg-red-50 p-6 rounded-xl">
+        <p>Ditolak</p>
+        <h2 class="text-3xl font-bold text-red-600"><%= totalDitolak %></h2>
+      </div>
+
+    </div>
+
+    <button onclick="window.print()"
+      class="mt-6 bg-blue-600 text-white px-6 py-3 rounded-xl">
+      Cetak Laporan
+    </button>
+  </div>
+</section>
+
+
+<!-- 6. AUDIT LOG -->
+<section id="pengaturan" class="page">
+
+  <h1 class="text-3xl font-bold text-blue-950 mb-6">Audit Log</h1>
+
+  <div class="card p-6">
+    <h2 class="text-xl font-bold mb-5">Riwayat Aktivitas Sistem</h2>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left min-w-[600px]">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="p-4">Pengguna</th>
+            <th class="p-4">Aksi</th>
+            <th class="p-4">Keterangan</th>
+            <th class="p-4">Waktu</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (logs.length > 0) { %>
+            <% logs.forEach((log) => { %>
+              <tr class="border-b">
+                <td class="p-4"><%= log.pengguna || "-" %></td>
+                <td class="p-4 font-semibold"><%= log.aksi || "-" %></td>
+                <td class="p-4"><%= log.keterangan || "-" %></td>
+                <td class="p-4"><%= formatTanggal(log.waktu) %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="4" class="p-4 text-center text-gray-500">Belum ada aktivitas tercatat.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<!-- 7. KELUAR -->
+<section id="keluar" class="page">
+
+  <div class="card p-10 text-center max-w-xl mx-auto">
+    <i data-lucide="log-out" class="w-14 h-14 text-red-500 mx-auto mb-5"></i>
+
+    <h1 class="text-2xl font-bold text-blue-950">
+      Keluar dari Dashboard?
+    </h1>
+
+    <p class="text-gray-500 my-4">
+      Apakah kamu yakin ingin keluar?
+    </p>
+
+    <a href="#dashboard" class="bg-gray-200 px-6 py-3 rounded-xl inline-block">
+      Batal
+    </a>
+
+    <form action="/logout" method="POST" class="inline-block">
+      <button type="submit" class="bg-red-500 text-white px-6 py-3 rounded-xl inline-block">
+        Ya, Keluar
+      </button>
+    </form>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script id="data-pengajuan-json" type="application/json"><%- JSON.stringify(listPengajuan).replace(/</g, "\\u003c") %></script>
+
+<!-- NAVIGASI & DETAIL JAVASCRIPT -->
+<script>
+const rawJsonEl = document.getElementById("data-pengajuan-json");
+const dataPengajuan = rawJsonEl ? JSON.parse(rawJsonEl.textContent || "[]") : [];
+const pages = document.querySelectorAll(".page");
+const menus = document.querySelectorAll(".menu");
+
+function bukaDetail(id) {
+  const item = dataPengajuan.find((d) => Number(d.id) === Number(id));
+  if (!item) return;
+
+  document.getElementById("detail-nama").textContent = item.nama_siswa || ("User #" + item.user_id);
+  document.getElementById("detail-email").textContent = item.email_siswa || "-";
+  document.getElementById("detail-alamat").textContent = item.alamat_tempat_tinggal || "-";
+  document.getElementById("detail-status-tinggal").textContent = item.status_tinggal || "-";
+  document.getElementById("detail-kondisi-keluarga").textContent = item.kondisi_keluarga || "-";
+  document.getElementById("detail-kondisi-hunian").textContent = item.kondisi_hunian || "-";
+  document.getElementById("detail-kendala").textContent = item.kendala || "Tidak ada kendala.";
+  // ================= TAMPILKAN FOTO =================
+
+const fotoContainer = document.getElementById(
+  "detail-foto-container"
+);
+
+const fotoKosong = document.getElementById(
+  "detail-foto-kosong"
+);
+
+const fotoElement = document.getElementById(
+  "detail-foto"
+);
+
+const fotoLink = document.getElementById(
+  "detail-foto-link"
+);
+
+if (item.foto) {
+
+  fotoElement.src = item.foto;
+
+  fotoLink.href = item.foto;
+
+  fotoContainer.classList.remove("hidden");
+
+  fotoKosong.classList.add("hidden");
+
+} else {
+
+  fotoElement.src = "";
+
+  fotoLink.href = "#";
+
+  fotoContainer.classList.add("hidden");
+
+  fotoKosong.classList.remove("hidden");
+
+}
+  document.getElementById("detail-status-select").value = item.status || "Menunggu";
+  document.getElementById("detail-catatan").value = item.catatan_petugas || "";
+  document.getElementById("form-update-status").action = "/petugas/pengajuan/" + item.id + "/status";
+
+  window.location.hash = "#detail";
+}
+
+document.querySelectorAll(".btn-detail").forEach((btn) => {
+  btn.addEventListener("click", function () {
+    bukaDetail(this.dataset.id);
+  });
+});
+
+const searchInput = document.getElementById("search-pengajuan");
+if (searchInput) {
+  searchInput.addEventListener("input", function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll(".row-pengajuan").forEach((row) => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+}
+
+function navigasi() {
+  let id = window.location.hash.replace("#", "");
+  if (!id) id = "dashboard";
+
+  let target = document.getElementById(id);
+  if (!target || !target.classList.contains("page")) {
+    id = "dashboard";
+    target = document.getElementById(id);
+  }
+
+  pages.forEach((page) => {
+    page.classList.remove("active-page");
+  });
+
+  target.classList.add("active-page");
+
+  menus.forEach((menu) => {
+    menu.classList.toggle("active", menu.getAttribute("href") === "#" + id);
+  });
+
+  if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+  }
+
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("DOMContentLoaded", navigasi);
+window.addEventListener("hashchange", navigasi);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Peserta - Pendataan Kondisi Siswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- CSS UNTUK PINDAH HALAMAN -->
+  <style>
+    .page {
+      display: none;
+    }
+
+    #page-dashboard {
+      display: block;
+    }
+
+    .page:target {
+      display: block;
+    }
+
+    body:has(.page:target) #page-dashboard:not(:target) {
+      display: none;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-blue-50 text-slate-800">
+
+  <%
+    const listPengajuan = Array.isArray(pengajuanList) ? pengajuanList : [];
+    const latestPengajuan = listPengajuan.length > 0 ? listPengajuan[0] : null;
+    const namaPeserta = (user && user.nama) ? user.nama : "Peserta";
+    const emailPeserta = (user && user.email) ? user.email : "";
+    const roleLabel = (user && user.role === "petugas") ? "Akun Petugas" : "Akun Peserta";
+  %>
+
+  <div class="min-h-screen md:flex">
+
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-64 bg-blue-950 text-white md:min-h-screen flex flex-col sticky top-0">
+
+      <div class="px-6 py-7 flex items-center gap-3">
+        
+        <div>
+          <h1 class="font-bold leading-tight">
+            Pendataan<br>Kondisi Siswa
+          </h1>
+          <p class="text-xs text-blue-200 mt-1">SMK RPL</p>
+        </div>
+      </div>
+
+      <nav class="px-4 space-y-2 flex-1">
+        <a href="#page-dashboard"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-700 text-left font-medium hover:bg-blue-800">
+          <span>⌂</span> Beranda
+        </a>
+
+        <a href="#page-pengajuan"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-blue-900 text-left">
+          <span>▤</span> Pengajuan
+        </a>
+
+        <a href="#page-status"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-blue-900 text-left">
+          <span>◷</span> Status Pengajuan
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-blue-800">
+        <form action="/logout" method="POST">
+          <button type="submit"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-blue-900 text-left">
+            <span>⇥</span> Keluar
+          </button>
+        </form>
+      </div>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 p-5 md:p-9">
+
+      <!-- HEADER -->
+      <header class="flex items-center justify-between gap-4 mb-8">
+        <div>
+          <p class="text-sm text-blue-600 font-semibold">
+            PENDATAAN KONDISI SISWA
+          </p>
+
+          <h2 class="text-2xl md:text-3xl font-bold text-blue-950">
+            Dashboard Peserta
+          </h2>
+        </div>
+      </header>
+
+      <!-- FLASH MESSAGE -->
+      <% if (messages && messages.error && messages.error.length > 0) { %>
+        <div class="mb-6 rounded-xl bg-red-100 border border-red-300 text-red-700 px-4 py-3 text-sm font-medium">
+          <%= messages.error[0] %>
+        </div>
+      <% } %>
+
+      <% if (messages && messages.success && messages.success.length > 0) { %>
+        <div class="mb-6 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 px-4 py-3 text-sm font-medium">
+          <%= messages.success[0] %>
+        </div>
+      <% } %>
+
+      <!-- ================= BERANDA ================= -->
+      <section id="page-dashboard" class="page space-y-6">
+
+        <!-- Welcome -->
+        <div class="rounded-2xl bg-gradient-to-r from-blue-800 to-blue-600 text-white p-7 md:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-sm">
+          <div>
+            <p class="text-blue-100 mb-2">
+              Selamat datang di sistem pendataan
+            </p>
+
+            <h3 class="text-2xl md:text-3xl font-bold">
+              Halo, <%= namaPeserta %>!
+            </h3>
+
+            <p class="text-blue-100 mt-2 max-w-xl">
+              Lengkapi formulir kondisi siswa agar sekolah dapat memahami kebutuhanmu dengan lebih baik.
+            </p>
+          </div>
+
+         
+        </div>
+
+        <!-- Profil -->
+        <div class="bg-white rounded-2xl border border-blue-100 p-6 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+          <div class="w-16 h-16 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
+            <%= namaPeserta.charAt(0).toUpperCase() %>
+          </div>
+
+          <div class="flex-1 text-center sm:text-left">
+            <p class="text-sm text-slate-500">Nama Peserta</p>
+            <h3 class="text-xl font-bold text-blue-950"><%= namaPeserta %></h3>
+            <p class="text-sm text-slate-500"><%= emailPeserta %> • SMK RPL</p>
+          </div>
+
+          <span class="px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-sm font-semibold">
+            <%= roleLabel %>
+          </span>
+        </div>
+
+        <!-- Status Pengajuan -->
+        <div class="bg-white rounded-2xl border border-blue-100 p-6 md:p-7 shadow-sm">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xl">
+              ▤
+            </div>
+
+            <h3 class="text-lg font-bold text-blue-950">
+              Status Pengajuan
+            </h3>
+          </div>
+
+          <div class="flex flex-col md:flex-row md:items-center gap-5">
+            <div class="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl">
+              ✓
+            </div>
+
+            <% if (latestPengajuan) { %>
+              <div class="flex-1">
+                <p id="dashboard-status" class="font-bold text-blue-950 text-lg">
+                  Status: <%= latestPengajuan.status %>
+                </p>
+
+                <p id="dashboard-desc" class="text-sm text-slate-500 mt-1">
+                  Alamat: <%= latestPengajuan.alamat_tempat_tinggal %>
+                  <% if (latestPengajuan.catatan_petugas) { %>
+                    • Catatan petugas: "<%= latestPengajuan.catatan_petugas %>"
+                  <% } %>
+                </p>
+              </div>
+
+              <a href="#page-status"
+                class="bg-blue-700 hover:bg-blue-800 text-white px-6 py-3 rounded-xl font-semibold transition">
+                Lihat Detail
+              </a>
+            <% } else { %>
+              <div class="flex-1">
+                <p id="dashboard-status" class="font-bold text-blue-950 text-lg">
+                  Belum Ada Pengajuan
+                </p>
+
+                <p id="dashboard-desc" class="text-sm text-slate-500 mt-1">
+                  Silakan lakukan pengajuan kondisi siswa.
+                </p>
+              </div>
+
+              <a href="#page-pengajuan"
+                class="bg-blue-700 hover:bg-blue-800 text-white px-6 py-3 rounded-xl font-semibold transition">
+                Ajukan Sekarang
+              </a>
+            <% } %>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= PENGAJUAN ================= -->
+      <section id="page-pengajuan" class="page">
+
+        <div class="mb-6">
+          <h3 class="text-2xl font-bold text-blue-950">
+            Form Pengajuan Kondisi Siswa
+          </h3>
+
+          <p class="text-slate-500 mt-1">
+            Isi data berikut sesuai dengan kondisi sebenarnya.
+          </p>
+        </div>
+
+        <form action="/pengajuan" method="POST" enctype="multipart/form-data"
+          class="bg-white border border-blue-100 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+
+          <!-- Alamat -->
+          <div>
+            <label for="alamat" class="block text-sm font-semibold text-slate-700 mb-2">
+              Alamat Tempat Tinggal
+            </label>
+
+            <input
+              id="alamat"
+              name="alamat_tempat_tinggal"
+              type="text"
+              required
+              placeholder="Masukkan alamat tempat tinggal lengkap"
+              class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- Status Tinggal -->
+            <div>
+              <label for="status-tinggal" class="block text-sm font-semibold text-slate-700 mb-2">
+                Status Tinggal
+              </label>
+
+              <select
+                id="status-tinggal"
+                name="status_tinggal"
+                required
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <option value="" disabled selected>Pilih status tinggal</option>
+                <% (statusTinggalOptions || []).forEach((opt) => { %>
+                  <option value="<%= opt %>"><%= opt %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Kondisi Keluarga -->
+            <div>
+              <label for="kondisi-keluarga" class="block text-sm font-semibold text-slate-700 mb-2">
+                Kondisi Keluarga
+              </label>
+
+              <select
+                id="kondisi-keluarga"
+                name="kondisi_keluarga"
+                required
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <option value="" disabled selected>Pilih kondisi keluarga</option>
+                <% (kondisiKeluargaOptions || []).forEach((opt) => { %>
+                  <option value="<%= opt %>"><%= opt %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Kondisi Hunian -->
+            <div class="md:col-span-2">
+              <label for="kondisi-hunian" class="block text-sm font-semibold text-slate-700 mb-2">
+                Kondisi Hunian
+              </label>
+
+              <select
+                id="kondisi-hunian"
+                name="kondisi_hunian"
+                required
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <option value="" disabled selected>Pilih kondisi hunian</option>
+                <% (kondisiHunianOptions || []).forEach((opt) => { %>
+                  <option value="<%= opt %>"><%= opt %></option>
+                <% }) %>
+              </select>
+            </div>
+
+          </div>
+
+          <!-- Kendala -->
+          <div>
+            <label for="kendala" class="block text-sm font-semibold text-slate-700 mb-2">
+              Kendala (Opsional)
+            </label>
+
+            <textarea
+              id="kendala"
+              name="kendala"
+              rows="4"
+              placeholder="Tuliskan kendala yang ingin disampaikan..."
+              class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 resize-y"></textarea>
+          </div>
+
+          <!-- Foto Pendukung (Opsional) -->
+          <div>
+            <label for="foto" class="block text-sm font-semibold text-slate-700 mb-2">
+              Foto Pendukung (Opsional)
+            </label>
+            <label for="foto" class="flex flex-col items-center justify-center gap-2 w-full sm:w-fit px-6 py-5 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50 hover:bg-blue-100 cursor-pointer transition">
+              <span class="text-3xl text-blue-600">＋</span>
+              <span class="font-semibold text-blue-700">Tambah Foto</span>
+              <span class="text-xs text-slate-500">JPG, JPEG, PNG, atau WEBP (maks. 5 MB)</span>
+            </label>
+            <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+            <div id="preview-foto-container" class="hidden mt-4">
+              <p class="text-sm font-medium text-slate-700 mb-2">Preview foto:</p>
+              <div class="relative w-fit">
+                <img id="preview-foto" src="" alt="Preview foto pendukung" class="max-h-64 max-w-full rounded-xl border border-slate-200 object-contain">
+                <button type="button" id="hapus-foto" class="mt-2 px-3 py-2 text-sm rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-semibold">Hapus Foto</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol -->
+          <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-3 border-t border-slate-100">
+            <a href="#page-dashboard"
+              class="px-6 py-3 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50 text-center">
+              Batal
+            </a>
+
+            <button
+              type="submit"
+              class="px-6 py-3 rounded-xl bg-blue-700 text-white font-semibold hover:bg-blue-800">
+              Simpan Pengajuan
+            </button>
+          </div>
+
+        </form>
+
+      </section>
+
+      <!-- ================= STATUS PENGAJUAN ================= -->
+      <section id="page-status" class="page">
+
+        <div class="mb-6">
+          <h3 class="text-2xl font-bold text-blue-950">
+            Status Pengajuan
+          </h3>
+
+          <p class="text-slate-500 mt-1">
+            Pantau perkembangan pengajuan kondisi siswamu.
+          </p>
+        </div>
+
+        <% if (listPengajuan.length > 0) { %>
+          <div class="space-y-4">
+            <% listPengajuan.forEach((item) => { %>
+              <div class="bg-white border border-blue-100 rounded-2xl p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div>
+                    <span class="text-xs font-semibold text-blue-600">PENGAJUAN #<%= item.id %></span>
+                    <h4 class="text-lg font-bold text-blue-950"><%= item.alamat_tempat_tinggal %></h4>
+                  </div>
+
+                  <span class="px-4 py-1.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800">
+                    <%= item.status %>
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-slate-600 mt-3 pt-3 border-t border-slate-100">
+                  <p><strong class="text-slate-800">Status Tinggal:</strong> <%= item.status_tinggal %></p>
+                  <p><strong class="text-slate-800">Kondisi Keluarga:</strong> <%= item.kondisi_keluarga %></p>
+                  <p><strong class="text-slate-800">Kondisi Hunian:</strong> <%= item.kondisi_hunian %></p>
+                </div>
+
+                <% if (item.kendala) { %>
+                  <p class="text-sm text-slate-600 mt-3">
+                    <strong class="text-slate-800">Kendala:</strong> <%= item.kendala %>
+                  </p>
+                <% } %>
+
+                <p class="text-sm text-blue-900 bg-blue-50 rounded-xl px-4 py-2.5 mt-4">
+                  <strong>Catatan Petugas:</strong> <%= item.catatan_petugas || "Belum ada catatan dari petugas." %>
+                </p>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <!-- Tampilan kosong dengan dekorasi -->
+          <div class="relative overflow-hidden min-h-[360px] bg-white border border-blue-100 rounded-2xl shadow-sm flex items-center justify-center p-8">
+
+            <div class="absolute -top-16 -right-12 w-48 h-48 rounded-full bg-blue-100"></div>
+
+            <div class="absolute -bottom-24 -left-12 w-64 h-64 rounded-full bg-blue-50"></div>
+
+            <div class="relative text-center max-w-md">
+
+              <div class="mx-auto w-24 h-24 rounded-3xl bg-blue-100 text-blue-700 flex items-center justify-center text-5xl mb-6">
+                ◷
+              </div>
+
+              <h4 class="text-xl font-bold text-blue-950">
+                Belum Ada Riwayat Pengajuan
+              </h4>
+
+              <p class="text-slate-500 mt-2">
+                Status pengajuan akan ditampilkan di halaman ini setelah kamu mengirim formulir.
+              </p>
+
+              <a href="#page-pengajuan"
+                class="inline-block mt-6 bg-blue-700 hover:bg-blue-800 text-white px-6 py-3 rounded-xl font-semibold">
+                Isi Form Pengajuan
+              </a>
+
+            </div>
+
+          </div>
+        <% } %>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    const inputFoto = document.getElementById("foto");
+    const previewContainer = document.getElementById("preview-foto-container");
+    const previewFoto = document.getElementById("preview-foto");
+    const hapusFoto = document.getElementById("hapus-foto");
+    let previewUrl = null;
+
+    inputFoto?.addEventListener("change", function () {
+      const file = this.files && this.files[0];
+      if (!file) {
+        previewContainer.classList.add("hidden");
+        previewFoto.src = "";
+        return;
+      }
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(file.type)) {
+        alert("Format foto harus JPG, JPEG, PNG, atau WEBP.");
+        this.value = "";
+        previewContainer.classList.add("hidden");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Ukuran foto maksimal 5 MB.");
+        this.value = "";
+        previewContainer.classList.add("hidden");
+        return;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      previewFoto.src = previewUrl;
+      previewContainer.classList.remove("hidden");
+    });
+
+    hapusFoto?.addEventListener("click", function () {
+      inputFoto.value = "";
+      previewFoto.src = "";
+      previewContainer.classList.add("hidden");
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    });
+  </script>
+</body>
+</html>

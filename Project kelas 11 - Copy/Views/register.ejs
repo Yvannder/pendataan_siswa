@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Pendataan Kondisi Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="min-h-screen bg-blue-50 flex items-center justify-center p-5">
+
+    <div class="w-full max-w-7xl min-h-[600px] bg-white rounded-3xl shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-2">
+
+        <!-- BAGIAN KIRI -->
+        <div class="relative bg-white flex flex-col justify-center items-center p-10 overflow-hidden">
+            <div class="absolute -top-20 -left-20 w-64 h-64 bg-blue-700 rounded-full opacity-95"></div>
+            <div class="absolute -bottom-32 -left-20 w-80 h-80 bg-blue-100 rounded-full"></div>
+
+            <div class="relative z-10 text-center">
+                <div class="text-blue-600 text-6xl mb-4"></div>
+
+                <h1 class="text-3xl md:text-4xl font-bold text-blue-950">
+                    Pendataan<br>
+                    Kondisi Siswa
+                </h1>
+
+                <div class="w-24 h-1 bg-blue-600 rounded-full mx-auto my-2"></div>
+
+                <p class="text-slate-600 text-lg leading-relaxed">
+                    Bersama Mendukung<br>
+                    Pendidikan yang Lebih Baik
+                </p>
+            </div>
+        </div>
+
+        <!-- BAGIAN KANAN -->
+        <div class="relative bg-slate-50 flex flex-col justify-center p-8 md:p-14 overflow-hidden">
+            <div class="absolute -top-24 -right-20 w-64 h-64 bg-blue-100 rounded-full"></div>
+
+            <div class="relative z-10">
+                <div class="text-center mb-8">
+                    <h2 class="text-4xl font-bold text-blue-950">
+                        Buat Akun Baru
+                    </h2>
+                    <p class="text-slate-500 text-lg mt-2">
+                        Lengkapi data diri untuk mendaftar
+                    </p>
+                </div>
+
+                <!-- FORM REGISTER -->
+                <form action="/register" method="POST">
+                    <div class="border-2 rounded-xl p-6 pt-3 bg-white/60">
+
+                        <div class="text-3xl text-blue-600 mt-1 font-medium text-center">
+                            Daftar
+                        </div>
+                        <div class="w-20 h-1 bg-blue-500 rounded-full mx-auto my-2 mb-5"></div>
+
+                        <!-- Nama Lengkap -->
+                        <div class="mb-4">
+                            <label class="block text-blue-950 font-semibold mb-2">
+                                Nama Lengkap
+                            </label>
+                            <div class="flex items-center border-2 border-blue-100 rounded-xl bg-white px-4 py-3 focus-within:border-blue-500">
+                                <input
+                                    type="text"
+                                    name="nama"
+                                    placeholder="Masukkan nama lengkap"
+                                    required
+                                    class="w-full outline-none text-slate-700 bg-transparent"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-4">
+                            <label class="block text-blue-950 font-semibold mb-2">
+                                Email
+                            </label>
+                            <div class="flex items-center border-2 border-blue-100 rounded-xl bg-white px-4 py-3 focus-within:border-blue-500">
+                                <input
+                                    type="email"
+                                    name="email"
+                                    placeholder="Masukkan email aktif"
+                                    required
+                                    class="w-full outline-none text-slate-700 bg-transparent"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Password & Konfirmasi Password -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label class="block text-blue-950 font-semibold mb-2">
+                                    Password
+                                </label>
+                                <div class="flex items-center border-2 border-blue-100 rounded-xl bg-white px-4 py-3 focus-within:border-blue-500">
+                                    <input
+                                        type="password"
+                                        name="password"
+                                        placeholder="Buat password"
+                                        required
+                                        class="w-full outline-none text-slate-700 bg-transparent"
+                                    >
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-blue-950 font-semibold mb-2">
+                                    Konfirmasi Password
+                                </label>
+                                <div class="flex items-center border-2 border-blue-100 rounded-xl bg-white px-4 py-3 focus-within:border-blue-500">
+                                    <input
+                                        type="password"
+                                        name="konfirmasi_password"
+                                        placeholder="Ulangi password"
+                                        required
+                                        class="w-full outline-none text-slate-700 bg-transparent"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Register -->
+                        <button
+                            type="submit"
+                            class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold text-lg py-3.5 rounded-xl shadow-md transition duration-300">
+                            Daftar Sekarang
+                        </button>
+
+                        <!-- Link ke Login -->
+                        <p class="text-center text-slate-600 mt-5 text-sm">
+                            Sudah punya akun?
+                            <a href="/login" class="text-blue-600 font-bold hover:underline">
+                                Masuk di sini
+                            </a>
+                        </p>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
