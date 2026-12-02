@@ -1,10 +1,3 @@
--- =========================================================
--- SKEMA DATABASE: db_pengajuan
--- Aplikasi Pendataan Kondisi dan Dukungan Siswa
--- Berdasarkan struktur DESCRIBE dan SHOW CREATE TABLE
--- yang diberikan.
--- =========================================================
-
 CREATE DATABASE IF NOT EXISTS db_pengajuan
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;
